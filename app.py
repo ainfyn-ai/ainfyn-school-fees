@@ -1,4 +1,7 @@
-app.pyfrom datetime import datetime, timezone
+from datetime import datetime, timezone
+import json
+import urllib.parse
+import urllib.request
 import pandas as pd
 import streamlit as st
 from supabase import create_client
@@ -101,12 +104,13 @@ if not unlocked:
     st.warning("PhonePe/UPI ಮೂಲಕ ಪಾವತಿ ಮಾಡಿ ಅಥವಾ ಆಡಳಿತ ಕಚೇರಿಗೆ ಕ್ಯಾಶ್ ನೀಡಿ ನಿಮ್ಮ ಲಾಗಿನ್ ಅನ್‌ಲಾಕ್ ಮಾಡಿಸಿಕೊಳ್ಳಿ.")
     st.stop()
 
-tab1, tab2 = st.tabs(["Students", "Installments & Reminders"])
+tab1, tab2, tab3 = st.tabs(["Students", "Installments & Reminders", "Parent Notices"])
 
 with tab1:
     students_res = supabase.table("students").select("*").eq("school_id", school_id).execute()
-    if students_res.data:
-        st.dataframe(pd.DataFrame(students_res.data), use_container_width=True)
+    students_rows = students_res.data or []
+    if students_rows:
+        st.dataframe(pd.DataFrame(students_rows), use_container_width=True)
     else:
         st.info("ಇನ್ನೂ ವಿದ್ಯಾರ್ಥಿಗಳ ದಾಖಲೆ ಇಲ್ಲ.")
 
@@ -119,7 +123,6 @@ with tab2:
         if pending_ids and REMINDER_WEBHOOK_URL:
             selected_id = st.selectbox("Pending Installment ID", pending_ids)
             if st.button("Send WhatsApp + AI Call Reminder"):
-                import urllib.request, json
                 payload = json.dumps({"installment_id": selected_id, "school_id": school_id}).encode()
                 req = urllib.request.Request(
                     REMINDER_WEBHOOK_URL,
@@ -134,3 +137,73 @@ with tab2:
                     st.error(f"Webhook error: {e}")
     else:
         st.info("ಕಂತುಗಳ ದಾಖಲೆ ಇಲ್ಲ.")
+
+with tab3:
+    st.subheader("ಪೋಷಕರಿಗೆ ಸಂದೇಶ / ಸೂಚನೆ")
+    audience = st.radio("ಯಾರಿಗೆ ಕಳುಹಿಸಬೇಕು?", ["Single Student", "Entire School"], horizontal=True)
+    message_text = st.text_area(
+        "ಸಂದೇಶ ಬರೆಯಿರಿ",
+        placeholder="ಉದಾ: ನಾಳೆ ಶಾಲೆಗೆ ರಜೆ ಇದೆ / ಪೋಷಕರ ಸಭೆ ಬೆಳಿಗ್ಗೆ 10ಕ್ಕೆ ಇರುತ್ತದೆ.",
+    )
+
+    selected_student = None
+    phone_val = ""
+    if audience == "Single Student" and students_rows:
+        labels = {
+            f"{s.get('name', s.get('id'))} ({s.get('parent_phone') or s.get('phone') or 'No phone'})": s
+            for s in students_rows
+        }
+        chosen_label = st.selectbox("ವಿದ್ಯಾರ್ಥಿಯನ್ನು ಆಯ್ಕೆ ಮಾಡಿ", list(labels.keys()))
+        selected_student = labels[chosen_label]
+        phone_val = str(
+            selected_student.get("parent_phone")
+            or selected_student.get("phone")
+            or selected_student.get("mobile")
+            or ""
+        ).strip()
+
+    if audience == "Single Student" and phone_val and message_text.strip():
+        digits = "".join(ch for ch in phone_val if ch.isdigit())
+        if len(digits) == 10:
+            digits = "91" + digits
+        wa_url = f"https://wa.me/{digits}?text={urllib.parse.quote(message_text.strip())}"
+        st.link_button("WhatsApp ನಲ್ಲಿ ನೇರವಾಗಿ ತೆರೆಯಿರಿ", wa_url)
+
+    if st.button("Save & Queue Notice"):
+        if not message_text.strip():
+            st.warning("ದಯವಿಟ್ಟು ಮೊದಲು ಸಂದೇಶ ಬರೆಯಿರಿ.")
+        else:
+            payload = {
+                "school_id": school_id,
+                "student_id": selected_student["id"] if selected_student else None,
+                "audience": "single" if audience == "Single Student" else "all",
+                "channel": "whatsapp",
+                "message_text": message_text.strip(),
+                "sent_by": user_id,
+                "status": "queued",
+            }
+            try:
+                ins = supabase.table("parent_messages").insert(payload).execute()
+                if REMINDER_WEBHOOK_URL and ins.data:
+                    body = json.dumps({"notice": ins.data[0], "school_id": school_id}).encode()
+                    req = urllib.request.Request(
+                        REMINDER_WEBHOOK_URL,
+                        data=body,
+                        headers={"Content-Type": "application/json"},
+                        method="POST",
+                    )
+                    urllib.request.urlopen(req, timeout=15).close()
+                st.success("ಸಂದೇಶ ದಾಖಲಾಗಿದೆ.")
+            except Exception as e:
+                st.error(f"Error: {e}")
+
+    logs_res = (
+        supabase.table("parent_messages")
+        .select("created_at, audience, message_text, status")
+        .eq("school_id", school_id)
+        .order("created_at", desc=True)
+        .limit(20)
+        .execute()
+    )
+    if logs_res.data:
+        st.dataframe(pd.DataFrame(logs_res.data), use_container_width=True)
