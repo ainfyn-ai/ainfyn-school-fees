@@ -38,11 +38,13 @@ def check_school_access(school: dict):
     paid_until = parse_dt(school.get("paid_until"))
     trial_ends = parse_dt(school.get("trial_ends_at"))
 
-    if status == "active" and paid_until and paid_until >= now:
-        return True, f"Active (Valid till {paid_until.date()})"
+    if status == "active" and (paid_until is None or paid_until >= now):
+        return True, f"Active till {paid_until.date()}" if paid_until else "Active"
     if trial_ends and trial_ends >= now:
         days_left = max(0, (trial_ends - now).days)
         return True, f"Free Trial ({days_left} days left)"
+    if status == "trial":
+        return True, "Free Trial (30 days)"
     return False, "Locked"
 
 
