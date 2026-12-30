@@ -255,18 +255,20 @@ with tab3:
     if uploaded_file is not None:
         df = pd.read_csv(uploaded_file)
         st.dataframe(df.head(20), use_container_width=True)
-        if st.button("ಎಲ್ಲಾ ವಿದ್ಯಾರ್ಥಿಗಳನ್ನು Supabase ಗೆ ಸೇರಿಸಿ"):
-            rows = [
-                {
-                    "school_id": school_id,
-                    "student_name": str(r["student_name"]).strip(),
-                    "class_name": str(r["class_name"]).strip(),
-                    "roll_no": str(r["roll_no"]).strip(),
-                    "parent_phone": str(r["parent_phone"]).strip(),
-                    "total_fee": float(r["total_fee"]),
-                }
-                for _, r in df.iterrows()
-            ]
-            supabase.table("students").insert(rows).execute()
-            st.success(f"{len(rows)} ವಿದ್ಯಾರ್ಥಿಗಳು ಸೇರಿದರು!")
-            st.rerun()
+        rows = []
+        for _, r in df.iterrows():
+            raw_fee = r.get("total_fee", 0)
+            fee_val = float(raw_fee) if raw_fee is not None and str(raw_fee).strip() not in ("", "nan", "NaN", "None") else 0.0
+            if fee_val != fee_val or fee_val in (float("inf"), float("-inf")):
+                fee_val = 0.0
+            rows.append({
+                "school_id": school_id,
+                "student_name": str(r.get("student_name", "")).strip(),
+                "class_name": str(r.get("class_name", "")).strip(),
+                "roll_no": str(r.get("roll_no", "")).strip(),
+                "parent_phone": str(r.get("parent_phone", "")).strip(),
+                "total_fee": fee_val,
+            })
+        supabase.table("students").insert(rows).execute()
+        st.success(f"{len(rows)} ವಿದ್ಯಾರ್ಥಿಗಳನ್ನು ಸೇರಿಸಲಾಗಿದೆ!")
+        st.rerun()
