@@ -194,15 +194,14 @@ with tab1:
             s_inst = inst_by_student.get(s["id"], [])
             paid_amt, bal_amt, next_due = calc_fee_summary(s.get("total_fee", 0), s_inst)
             summary_rows.append({
-                "student_name": s.get("student_name"),
-                "class_name": s.get("class_name"),
-                "roll_no": s.get("roll_no"),
-                "parent_phone": s.get("parent_phone"),
-                "total_fee": float(s.get("total_fee", 0) or 0),
-                "paid_amount": paid_amt,
-                "balance": bal_amt,
-                "next_due_date": next_due,
-            })
+                    "student_name": s.get("student_name"),
+                    "parent_phone": str(s.get("parent_phone") or "").removesuffix(".0").strip(),
+                    "roll_no": s.get("roll_no"),
+                    "total_fee": float(s.get("total_fee", 0) or 0),
+                    "paid_amount": paid_amt,
+                    "balance": bal_amt,
+                    "next_due_date": next_due,
+                })
         st.dataframe(pd.DataFrame(summary_rows), use_container_width=True)
     else:
         st.info("ಇನ್ನೂ ವಿದ್ಯಾರ್ಥಿಗಳ ದಾಖಲೆ ಇಲ್ಲ.")
