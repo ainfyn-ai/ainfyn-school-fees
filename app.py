@@ -269,6 +269,20 @@ with tab3:
                 "parent_phone": str(r.get("parent_phone", "")).strip(),
                 "total_fee": fee_val,
             })
-        supabase.table("students").insert(rows).execute()
-        st.success(f"{len(rows)} ವಿದ್ಯಾರ್ಥಿಗಳನ್ನು ಸೇರಿಸಲಾಗಿದೆ!")
-        st.rerun()
+       inserted_count = 0
+        failed_rows = []
+        for idx, row in enumerate(rows, start=1):
+            try:
+                supabase.table("students").insert(row).execute()
+                inserted_count += 1
+            except Exception as e:
+                failed_rows.append(f"Row {idx} ({row.get('student_name', '')}): {e}")
+
+        if inserted_count:
+            st.success(f"{inserted_count} ವಿದ್ಯಾರ್ಥಿಗಳನ್ನು ಸೇರಿಸಲಾಗಿದೆ!")
+        if failed_rows:
+            st.warning(f"{len(failed_rows)} ಸಾಲುಗಳು ಸೇರಿಲ್ಲ:")
+            for msg in failed_rows:
+                st.write(msg)
+        if inserted_count and not failed_rows:
+            st.rerun()
