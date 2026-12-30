@@ -45,15 +45,17 @@ def check_school_access(school: dict):
         return True, f"Free Trial ({days_left} days)"
     return False, "Subscription Expired"
 
-
 def get_schools():
-    res = (
-        supabase.table("schools")
-        .select("id, name, owner_email, owner_pin, is_active, subscription_status, paid_until, trial_ends_at")
-        .execute()
-    )
-    return res.data or []
-
+    try:
+        res = (
+            supabase.table("schools")
+            .select("id, name, owner_email, owner_pin, is_active, subscription_status, paid_until, trial_ends_at")
+            .execute()
+        )
+        return res.data or []
+    except Exception:
+        res = supabase.table("schools").select("*").execute()
+        return res.data or []
 
 def calc_fee_summary(total_fee: float, installments: list[dict]):
     paid_total = sum(
