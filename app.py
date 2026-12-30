@@ -250,39 +250,45 @@ with tab2:
         st.dataframe(pd.DataFrame(installments), use_container_width=True)
 
 with tab3:
-    st.write("CSV ಕಾಲಮ್‌ಗಳು: student_name, class_name, roll_no, parent_phone, total_fee")
-    uploaded_file = st.file_uploader("CSV ಫೈಲ್ ಆಯ್ಕೆಮಾಡಿ", type=["csv"])
-    if uploaded_file is not None:
-        df = pd.read_csv(uploaded_file)
-        st.dataframe(df.head(20), use_container_width=True)
-        rows = []
-        for _, r in df.iterrows():
-            raw_fee = r.get("total_fee", 0)
-            fee_val = float(raw_fee) if raw_fee is not None and str(raw_fee).strip() not in ("", "nan", "NaN", "None") else 0.0
-            if fee_val != fee_val or fee_val in (float("inf"), float("-inf")):
-                fee_val = 0.0
-            rows.append({
-                "school_id": school_id,
-                "student_name": str(r.get("student_name", "")).strip(),
-                "class_name": str(r.get("class_name", "")).strip(),
-                "roll_no": str(r.get("roll_no", "")).strip(),
-                "parent_phone": str(r.get("parent_phone", "")).strip(),
-                "total_fee": fee_val,
-            ]
-        inserted_count = 0
-        failed_rows = []
-        for idx, row in enumerate(rows, start=1):
-            try:
-                supabase.table("students").insert(row).execute()
-                inserted_count += 1
-            except Exception as e:
-                failed_rows.append(f"Row {idx} ({row.get('student_name', '')}): {e}")
+            st.write("CSV ಕಾಲಮ್‌ಗಳು: student_name, class_name, roll_no, parent_phone, total_fee")
+            uploaded_file = st.file_uploader("CSV ಫೈಲ್ ಆಯ್ಕೆಮಾಡಿ", type=["csv"])
+            if uploaded_file is not None:
+                df = pd.read_csv(uploaded_file)
+                st.dataframe(df.head(20), use_container_width=True)
+                if st.button("ಎಲ್ಲಾ ವಿದ್ಯಾರ್ಥಿಗಳನ್ನು Supabase ಗೆ ಸೇರಿಸಿ"):
+                    rows = []
+                    for _, r in df.iterrows():
+                        raw_fee = r.get("total_fee", 0)
+                        fee_val = (
+                            float(raw_fee)
+                            if raw_fee is not None and str(raw_fee).strip() not in ("", "nan", "NaN", "None")
+                            else 0.0
+                        )
+                        if fee_val != fee_val or fee_val in (float("inf"), float("-inf")):
+                            fee_val = 0.0
+                        rows.append({
+                            "school_id": school_id,
+                            "student_name": str(r.get("student_name", "")).strip(),
+                            "class_name": str(r.get("class_name", "")).strip(),
+                            "roll_no": str(r.get("roll_no", "")).strip(),
+                            "parent_phone": str(r.get("parent_phone", "")).strip(),
+                            "total_fee": fee_val,
+                        })
 
-        if inserted_count:
-            st.success(f"{inserted_count} ವಿದ್ಯಾರ್ಥಿಗಳನ್ನು ಸೇರಿಸಲಾಗಿದೆ!")
-        if failed_rows:
-            st.warning(f"{len(failed_rows)} ಸಾಲುಗಳು ಸೇರಿಲ್ಲ:")
-            for msg in failed_rows:
-                st.write(msg)
-        if inserted_count and not failed_rows:
-            st.rerun()
+                    inserted_count = 0
+                    failed_rows = []
+                    for idx, row in enumerate(rows, start=1):
+                        try:
+                            supabase.table("students").insert(row).execute()
+                            inserted_count += 1
+                        except Exception as e:
+                            failed_rows.append(f"Row {idx} ({row.get('student_name', '')}): {e}")
+
+                    if inserted_count:
+                        st.success(f"{inserted_count} ವಿದ್ಯಾರ್ಥಿಗಳನ್ನು ಸೇರಿಸಲಾಗಿದೆ!")
+                    if failed_rows:
+                        st.warning(f"{len(failed_rows)} ಸಾಲುಗಳು ಸೇರಿಲ್ಲ:")
+                        for msg in failed_rows:
+                            st.write(msg)
+                    if inserted_count and not failed_rows:
+                        st.rerun()
