@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 import json
 import urllib.parse
 import urllib.request
@@ -7,7 +7,7 @@ import streamlit as st
 from supabase import create_client
 
 st.set_page_config(
-    page_title="AINFYN School Fees",
+    page_title="AINFYN School Fee",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
@@ -15,9 +15,10 @@ st.set_page_config(
 SUPABASE_URL = st.secrets.get("SUPABASE_URL", "")
 SUPABASE_ANON_KEY = st.secrets.get("SUPABASE_ANON_KEY", "")
 REMINDER_WEBHOOK_URL = st.secrets.get("REMINDER_WEBHOOK_URL", "")
+SUPER_ADMIN_PIN = str(st.secrets.get("SUPER_ADMIN_PIN", "")).strip()
 
 if not SUPABASE_URL or not SUPABASE_ANON_KEY:
-    st.error("Streamlit Secrets ನಲ್ಲಿ SUPABASE_URL ಮತ್ತು SUPABASE_ANON_KEY ಹಾಕಿ.")
+    st.error("Streamlit Secrets ನಲ್ಲಿ SUPABASE_URL ಮತ್ತು SUPABASE_ANON_KEY ಸೆಟ್ ಮಾಡಿ.")
     st.stop()
 
 supabase = create_client(SUPABASE_URL, SUPABASE_ANON_KEY)
@@ -37,175 +38,233 @@ def check_school_access(school: dict):
     status = (school.get("subscription_status") or "trial").lower()
     paid_until = parse_dt(school.get("paid_until"))
     trial_ends = parse_dt(school.get("trial_ends_at"))
-
     if status == "active" and (paid_until is None or paid_until >= now):
         return True, f"Active till {paid_until.date()}" if paid_until else "Active"
     if trial_ends and trial_ends >= now:
-        days_left = max(0, (trial_ends - now).days)
-        return True, f"Free Trial ({days_left} days left)"
-    if status == "trial":
-        return True, "Free Trial (30 days)"
-    return False, "Locked"
+        days_left = max(1, (trial_ends - now).days)
+        return True, f"Free Trial ({days_left} days)"
+    return False, "Subscription Expired"
 
 
-if "auth_session" not in st.session_state:
-    st.session_state.auth_session = None
+def get_schools():
+    res = (
+        supabase.table("schools")
+        .select("id, name, owner_email, owner_pin, is_active, subscription_status, paid_until, trial_ends_at")
+        .execute()
+    )
+    return res.data or []
+
+
+def calc_fee_summary(total_fee: float, installments: list[dict]):
+    paid_total = sum(
+        float(i.get("amount", 0) or 0)
+        for i in installments
+        if (i.get("paid_status") or "").lower() == "paid"
+    )
+    balance = max(float(total_fee or 0) - paid_total, 0.0)
+    pending_dates = [
+        str(i.get("due_date"))
+        for i in installments
+        if (i.get("paid_status") or "").lower() != "paid" and i.get("due_date")
+    ]
+    next_due = (
+        min(pending_dates)
+        if pending_dates
+        else (str(date.today() + timedelta(days=30)) if balance > 0 else "-")
+    )
+    return paid_total, balance, next_due
+
+
+if "auth_role" not in st.session_state:
+    st.session_state.auth_role = None
+    st.session_state.auth_school = None
 
 st.title("AINFYN School Fee & Installment Portal")
 
-if st.session_state.auth_session is None:
-    st.subheader("Login")
-    with st.form("login_form"):
-        email = st.text_input("Email")
-        password = st.text_input("Password", type="password")
-        submitted = st.form_submit_button("Login")
-    if submitted:
-        try:
-            res = supabase.auth.sign_in_with_password({"email": email, "password": password})
-            st.session_state.auth_session = res.session
-            st.rerun()
-        except Exception as e:
-            st.error(f"Login failed: {e}")
+# ---------------- LOGIN SCREEN ----------------
+if st.session_state.auth_role is None:
+    mode = st.radio("ಲಾಗಿನ್ ವಿಧಾನ ಆಯ್ಕೆಮಾಡಿ", ["School Owner", "Super Admin (All Schools)"])
+
+    if mode == "School Owner":
+        email_input = st.text_input("Owner Email").strip().lower()
+        pin_input = st.text_input("PIN Code", type="password").strip()
+        if st.button("Owner Login"):
+            schools = [s for s in get_schools() if s.get("is_active", True)]
+            matched = next(
+                (
+                    s
+                    for s in schools
+                    if str(s.get("owner_email", "")).strip().lower() == email_input
+                    and str(s.get("owner_pin", "")).strip() == pin_input
+                ),
+                None,
+            )
+            if matched:
+                st.session_state.auth_role = "owner"
+                st.session_state.auth_school = matched
+                st.rerun()
+            else:
+                st.error("ತಪ್ಪಾದ Email ಅಥವಾ PIN!")
+    else:
+        admin_pin_input = st.text_input("Super Admin PIN", type="password").strip()
+        if st.button("Super Admin Login"):
+            if SUPER_ADMIN_PIN and admin_pin_input == SUPER_ADMIN_PIN:
+                st.session_state.auth_role = "admin"
+                st.session_state.auth_school = None
+                st.rerun()
+            else:
+                st.error("ತಪ್ಪಾದ Super Admin PIN!")
     st.stop()
 
-session = st.session_state.auth_session
-supabase.postgrest.auth(session.access_token)
-
-col_top1, col_top2 = st.columns([4, 1])
-with col_top2:
+# ---------------- HEADER ----------------
+top_l, top_r = st.columns([5, 1])
+with top_r:
     if st.button("Logout"):
-        supabase.auth.sign_out()
-        st.session_state.auth_session = None
+        st.session_state.auth_role = None
+        st.session_state.auth_school = None
         st.rerun()
 
-user_id = session.user.id
-profile_res = supabase.table("profiles").select("school_id, role").eq("id", user_id).limit(1).execute()
-if not profile_res.data:
-    st.error("Profiles ಟೇಬಲ್‌ನಲ್ಲಿ ನಿಮ್ಮ school_id ಲಿಂಕ್ ಆಗಿಲ್ಲ.")
+schools = get_schools()
+if st.session_state.auth_role == "admin":
+    school_map = {s["name"]: s for s in schools}
+    selected_name = st.selectbox("ಶಾಲೆ ಆಯ್ಕೆಮಾಡಿ (All Schools)", list(school_map.keys()))
+    active_school = school_map[selected_name]
+
+    with st.expander("➕ ಹೊಸ ಶಾಲೆ ಸೇರಿಸಿ (Super Admin)"):
+        new_name = st.text_input("ಶಾಲೆಯ ಹೆಸರು")
+        new_email = st.text_input("ಓನರ್ Email").strip().lower()
+        new_pin = st.text_input("ಓನರ್ PIN").strip()
+        if st.button("Create School"):
+            if new_name.strip() and new_email and new_pin:
+                supabase.table("schools").insert({
+                    "name": new_name.strip(),
+                    "owner_email": new_email,
+                    "owner_pin": new_pin,
+                    "is_active": True,
+                    "subscription_status": "trial",
+                    "trial_ends_at": (datetime.now(timezone.utc) + timedelta(days=30)).isoformat(),
+                }).execute()
+                st.success("ಹೊಸ ಶಾಲೆ ಸೇರಿತು!")
+                st.rerun()
+            else:
+                st.warning("ಹೆಸರು, Email ಮತ್ತು PIN ಎಲ್ಲವನ್ನೂ ತುಂಬಿ.")
+else:
+    active_school = st.session_state.auth_school
+
+allowed, access_msg = check_school_access(active_school)
+st.caption(f"{active_school['name']} | {access_msg}")
+if not allowed and st.session_state.auth_role != "admin":
+    st.error("ಈ ಶಾಲೆಯ ಚಂದಾ ಅವಧಿ ಮುಗಿದಿದೆ. Super Admin ಸಂಪರ್ಕಿಸಿ.")
     st.stop()
 
-school_id = profile_res.data[0]["school_id"]
-school_res = supabase.table("schools").select("*").eq("id", school_id).limit(1).execute()
-if not school_res.data:
-    st.error("School ದಾಖಲೆ ಸಿಗಲಿಲ್ಲ.")
-    st.stop()
+school_id = active_school["id"]
 
-school = school_res.data[0]
-unlocked, status_text = check_school_access(school)
+students = (
+    supabase.table("students")
+    .select("*")
+    .eq("school_id", school_id)
+    .order("created_at", desc=True)
+    .execute()
+    .data
+    or []
+)
+installments = (
+    supabase.table("student_installments")
+    .select("*")
+    .eq("school_id", school_id)
+    .order("due_date")
+    .execute()
+    .data
+    or []
+)
 
-st.caption(f"{school.get('name', 'School')}  |  Status: {status_text}")
+inst_by_student = {}
+for inst in installments:
+    inst_by_student.setdefault(inst["student_id"], []).append(inst)
 
-if not unlocked:
-    st.error("ನಿಮ್ಮ 1 ತಿಂಗಳ ಫ್ರೀ ಟ್ರಯಲ್ / ಸಬ್‌ಸ್ಕ್ರಿಪ್ಷನ್ ವ್ಯಾಲಿಡಿಟಿ ಮುಗಿದಿದೆ. ಅಕೌಂಟ್ ಲಾಕ್ ಆಗಿದೆ.")
-    st.info(
-        f"Plan: {school.get('billing_cycle', 'monthly')} | "
-        f"Monthly: ₹{school.get('monthly_fee', 1500)} | "
-        f"Yearly: ₹{school.get('yearly_fee', 15000)} | "
-        f"UPI: {school.get('upi_id') or 'Contact Admin'}"
-    )
-    st.warning("PhonePe/UPI ಮೂಲಕ ಪಾವತಿ ಮಾಡಿ ಅಥವಾ ಆಡಳಿತ ಕಚೇರಿಗೆ ಕ್ಯಾಶ್ ನೀಡಿ ನಿಮ್ಮ ಲಾಗಿನ್ ಅನ್‌ಲಾಕ್ ಮಾಡಿಸಿಕೊಳ್ಳಿ.")
-    st.stop()
-
-tab1, tab2, tab3 = st.tabs(["Students", "Installments & Reminders", "Parent Notices"])
+# ---------------- TABS ----------------
+tab1, tab2, tab3 = st.tabs(["Students & Balance", "Record Payment / Installments", "Bulk Excel/CSV Import"])
 
 with tab1:
-    students_res = supabase.table("students").select("*").eq("school_id", school_id).execute()
-    students_rows = students_res.data or []
-    if students_rows:
-        st.dataframe(pd.DataFrame(students_rows), use_container_width=True)
+    if students:
+        summary_rows = []
+        for s in students:
+            s_inst = inst_by_student.get(s["id"], [])
+            paid_amt, bal_amt, next_due = calc_fee_summary(s.get("total_fee", 0), s_inst)
+            summary_rows.append({
+                "student_name": s.get("student_name"),
+                "class_name": s.get("class_name"),
+                "roll_no": s.get("roll_no"),
+                "parent_phone": s.get("parent_phone"),
+                "total_fee": float(s.get("total_fee", 0) or 0),
+                "paid_amount": paid_amt,
+                "balance": bal_amt,
+                "next_due_date": next_due,
+            })
+        st.dataframe(pd.DataFrame(summary_rows), use_container_width=True)
     else:
         st.info("ಇನ್ನೂ ವಿದ್ಯಾರ್ಥಿಗಳ ದಾಖಲೆ ಇಲ್ಲ.")
 
 with tab2:
-    inst_res = supabase.table("student_installments").select("*").eq("school_id", school_id).execute()
-    rows = inst_res.data or []
-    if rows:
-        st.dataframe(pd.DataFrame(rows), use_container_width=True)
-        pending_ids = [r["id"] for r in rows if str(r.get("paid_status", "")).lower() != "paid"]
-        if pending_ids and REMINDER_WEBHOOK_URL:
-            selected_id = st.selectbox("Pending Installment ID", pending_ids)
-            if st.button("Send WhatsApp + AI Call Reminder"):
-                payload = json.dumps({"installment_id": selected_id, "school_id": school_id}).encode()
-                req = urllib.request.Request(
-                    REMINDER_WEBHOOK_URL,
-                    data=payload,
-                    headers={"Content-Type": "application/json"},
-                    method="POST",
-                )
-                try:
-                    with urllib.request.urlopen(req, timeout=15) as resp:
-                        st.success(f"Reminder triggered ({resp.status})")
-                except Exception as e:
-                    st.error(f"Webhook error: {e}")
-    else:
-        st.info("ಕಂತುಗಳ ದಾಖಲೆ ಇಲ್ಲ.")
+    if students:
+        student_map = {f"{s['student_name']} ({s.get('class_name', '')})": s for s in students}
+        selected_student_label = st.selectbox("ವಿದ್ಯಾರ್ಥಿ ಆಯ್ಕೆಮಾಡಿ", list(student_map.keys()))
+        sel_student = student_map[selected_student_label]
+        sel_inst = inst_by_student.get(sel_student["id"], [])
+        paid_amt, bal_amt, next_due = calc_fee_summary(sel_student.get("total_fee", 0), sel_inst)
+
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Total Fee", f"₹{float(sel_student.get('total_fee', 0) or 0):,.0f}")
+        c2.metric("Paid", f"₹{paid_amt:,.0f}")
+        c3.metric("Balance (Next Due)", f"₹{bal_amt:,.0f}", delta=next_due)
+
+        paid_now = st.number_input("ಪೋಷಕರು ಈಗ ಕೊಟ್ಟ ಮೊತ್ತ (₹)", min_value=0.0, max_value=max(bal_amt, 0.0), step=500.0)
+        if st.button("ಪಾವತಿ ದಾಖಲಿಸಿ (Auto Balance & Due Date)"):
+            if paid_now > 0:
+                next_no = len(sel_inst) + 1
+                supabase.table("student_installments").insert({
+                    "school_id": school_id,
+                    "student_id": sel_student["id"],
+                    "installment_no": next_no,
+                    "amount": float(paid_now),
+                    "due_date": str(date.today()),
+                    "paid_status": "paid",
+                    "paid_date": str(date.today()),
+                }).execute()
+                remaining = max(bal_amt - float(paid_now), 0.0)
+                if remaining > 0:
+                    supabase.table("student_installments").insert({
+                        "school_id": school_id,
+                        "student_id": sel_student["id"],
+                        "installment_no": next_no + 1,
+                        "amount": remaining,
+                        "due_date": str(date.today() + timedelta(days=30)),
+                        "paid_status": "pending",
+                    }).execute()
+                st.success("ಪಾವತಿ ಸೇವ್ ಆಗಿದೆ; ಬಾಕಿ ಮತ್ತು ಮುಂದಿನ ಡ್ಯೂ ಡೇಟ್ ಅಪ್‌ಡೇಟ್ ಆಗಿದೆ.")
+                st.rerun()
+
+    if installments:
+        st.dataframe(pd.DataFrame(installments), use_container_width=True)
 
 with tab3:
-    st.subheader("ಪೋಷಕರಿಗೆ ಸಂದೇಶ / ಸೂಚನೆ")
-    audience = st.radio("ಯಾರಿಗೆ ಕಳುಹಿಸಬೇಕು?", ["Single Student", "Entire School"], horizontal=True)
-    message_text = st.text_area(
-        "ಸಂದೇಶ ಬರೆಯಿರಿ",
-        placeholder="ಉದಾ: ನಾಳೆ ಶಾಲೆಗೆ ರಜೆ ಇದೆ / ಪೋಷಕರ ಸಭೆ ಬೆಳಿಗ್ಗೆ 10ಕ್ಕೆ ಇರುತ್ತದೆ.",
-    )
-
-    selected_student = None
-    phone_val = ""
-    if audience == "Single Student" and students_rows:
-        labels = {
-            f"{s.get('name', s.get('id'))} ({s.get('parent_phone') or s.get('phone') or 'No phone'})": s
-            for s in students_rows
-        }
-        chosen_label = st.selectbox("ವಿದ್ಯಾರ್ಥಿಯನ್ನು ಆಯ್ಕೆ ಮಾಡಿ", list(labels.keys()))
-        selected_student = labels[chosen_label]
-        phone_val = str(
-            selected_student.get("parent_phone")
-            or selected_student.get("phone")
-            or selected_student.get("mobile")
-            or ""
-        ).strip()
-
-    if audience == "Single Student" and phone_val and message_text.strip():
-        digits = "".join(ch for ch in phone_val if ch.isdigit())
-        if len(digits) == 10:
-            digits = "91" + digits
-        wa_url = f"https://wa.me/{digits}?text={urllib.parse.quote(message_text.strip())}"
-        st.link_button("WhatsApp ನಲ್ಲಿ ನೇರವಾಗಿ ತೆರೆಯಿರಿ", wa_url)
-
-    if st.button("Save & Queue Notice"):
-        if not message_text.strip():
-            st.warning("ದಯವಿಟ್ಟು ಮೊದಲು ಸಂದೇಶ ಬರೆಯಿರಿ.")
-        else:
-            payload = {
-                "school_id": school_id,
-                "student_id": selected_student["id"] if selected_student else None,
-                "audience": "single" if audience == "Single Student" else "all",
-                "channel": "whatsapp",
-                "message_text": message_text.strip(),
-                "sent_by": user_id,
-                "status": "queued",
-            }
-            try:
-                ins = supabase.table("parent_messages").insert(payload).execute()
-                if REMINDER_WEBHOOK_URL and ins.data:
-                    body = json.dumps({"notice": ins.data[0], "school_id": school_id}).encode()
-                    req = urllib.request.Request(
-                        REMINDER_WEBHOOK_URL,
-                        data=body,
-                        headers={"Content-Type": "application/json"},
-                        method="POST",
-                    )
-                    urllib.request.urlopen(req, timeout=15).close()
-                st.success("ಸಂದೇಶ ದಾಖಲಾಗಿದೆ.")
-            except Exception as e:
-                st.error(f"Error: {e}")
-
-    logs_res = (
-        supabase.table("parent_messages")
-        .select("created_at, audience, message_text, status")
-        .eq("school_id", school_id)
-        .order("created_at", desc=True)
-        .limit(20)
-        .execute()
-    )
-    if logs_res.data:
-        st.dataframe(pd.DataFrame(logs_res.data), use_container_width=True)
+    st.write("CSV ಕಾಲಮ್‌ಗಳು: student_name, class_name, roll_no, parent_phone, total_fee")
+    uploaded_file = st.file_uploader("CSV ಫೈಲ್ ಆಯ್ಕೆಮಾಡಿ", type=["csv"])
+    if uploaded_file is not None:
+        df = pd.read_csv(uploaded_file)
+        st.dataframe(df.head(20), use_container_width=True)
+        if st.button("ಎಲ್ಲಾ ವಿದ್ಯಾರ್ಥಿಗಳನ್ನು Supabase ಗೆ ಸೇರಿಸಿ"):
+            rows = [
+                {
+                    "school_id": school_id,
+                    "student_name": str(r["student_name"]).strip(),
+                    "class_name": str(r["class_name"]).strip(),
+                    "roll_no": str(r["roll_no"]).strip(),
+                    "parent_phone": str(r["parent_phone"]).strip(),
+                    "total_fee": float(r["total_fee"]),
+                }
+                for _, r in df.iterrows()
+            ]
+            supabase.table("students").insert(rows).execute()
+            st.success(f"{len(rows)} ವಿದ್ಯಾರ್ಥಿಗಳು ಸೇರಿದರು!")
+            st.rerun()
