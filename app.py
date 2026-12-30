@@ -268,8 +268,8 @@ with tab3:
                 "roll_no": str(r.get("roll_no", "")).strip(),
                 "parent_phone": str(r.get("parent_phone", "")).strip(),
                 "total_fee": fee_val,
-            })
-       inserted_count = 0
+            ]
+        inserted_count = 0
         failed_rows = []
         for idx, row in enumerate(rows, start=1):
             try:
