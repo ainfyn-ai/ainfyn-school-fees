@@ -100,40 +100,40 @@ st.title("AINFYN School Fee & Installment Portal")
 
 # ---------------- LOGIN SCREEN ----------------
 if st.session_state.auth_role is None:
-mode = st.radio(
-        "ಲಾಗಿನ್ ವಿಧಾನವನ್ನು ಆಯ್ಕೆಮಾಡಿ",
-        ["School Owner", "Super Admin (All Schools)"],
-    )
-    if mode == "School Owner":
-        email_input = st.text_input("Owner Email").strip().lower()
-        pin_input = st.text_input("PIN Code", type="password").strip()
-        if st.button("Owner Login"):
-            schools = [s for s in get_schools() if s.get("is_active", True)]
-            matched = next(
-                (
-                    s
-                    for s in schools
-                    if str(s.get("owner_email", "")).strip().lower() == email_input
-                    and str(s.get("owner_pin", "")).strip() == pin_input
-                ),
-                None,
-            )
-            if matched:
-                st.session_state.auth_role = "owner"
-                st.session_state.auth_school = matched
-                st.rerun()
-            else:
-                st.error("ತಪ್ಪಾದ Email ಅಥವಾ PIN!")
-    else:
-        admin_pin_input = st.text_input("Super Admin PIN", type="password").strip()
-        if st.button("Super Admin Login"):
-            if SUPER_ADMIN_PIN and admin_pin_input == SUPER_ADMIN_PIN:
-                st.session_state.auth_role = "admin"
-                st.session_state.auth_school = None
-                st.rerun()
-            else:
-                st.error("ತಪ್ಪಾದ Super Admin PIN!")
-    st.stop()
+        mode = st.radio(
+            "ಲಾಗಿನ್ ವಿಧಾನವನ್ನು ಆಯ್ಕೆಮಾಡಿ",
+            ["School Owner", "Super Admin (All Schools)"],
+        )
+        if mode == "School Owner":
+            email_input = st.text_input("Owner Email").strip().lower()
+            pin_input = st.text_input("PIN Code", type="password").strip()
+            if st.button("Owner Login"):
+                schools = [s for s in get_schools() if s.get("is_active", True)]
+                matched = next(
+                    (
+                        s
+                        for s in schools
+                        if str(s.get("owner_email", "")).strip().lower() == email_input
+                        and str(s.get("owner_pin", "")).strip() == pin_input
+                    ),
+                    None,
+                )
+                if matched:
+                    st.session_state.auth_role = "owner"
+                    st.session_state.auth_school = matched
+                    st.rerun()
+                else:
+                    st.error("ತಪ್ಪಾದ Email ಅಥವಾ PIN!")
+        else:
+            admin_pin_input = st.text_input("Super Admin PIN", type="password").strip()
+            if st.button("Super Admin Login"):
+                if SUPER_ADMIN_PIN and admin_pin_input == SUPER_ADMIN_PIN:
+                    st.session_state.auth_role = "admin"
+                    st.session_state.auth_school = None
+                    st.rerun()
+                else:
+                    st.error("ತಪ್ಪಾದ Super Admin PIN!")
+        st.stop()
     with st.expander("➕ ಹೊಸ ಶಾಲೆ ಸೇರಿಸಿ (Super Admin)"):
         new_name = st.text_input("ಶಾಲೆಯ ಹೆಸರು")
         new_email = st.text_input("ಓನರ್ Email").strip().lower()
