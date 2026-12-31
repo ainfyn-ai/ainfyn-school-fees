@@ -118,10 +118,7 @@ if st.session_state.auth_role is None:
             st.session_state.auth_school = matched
             st.rerun()
         else:
-           
-    st.stop()
-
-# ---------------- HEADER ----------------
+            st.error("ತಪ್ಪಾದ Email ಅಥವಾ PIN!")
 top_l, top_r = st.columns([5, 1])
 with top_r:
     if st.button("Logout"):
