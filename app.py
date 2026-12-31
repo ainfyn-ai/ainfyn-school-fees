@@ -100,7 +100,7 @@ st.title("AINFYN School Fee & Installment Portal")
 
 # ---------------- LOGIN SCREEN ----------------
 if st.session_state.auth_role is None:
-   mode = st.radio(
+  mode = st.radio(
         "ಲಾಗಿನ್ ವಿಧಾನವನ್ನು ಆಯ್ಕೆಮಾಡಿ",
         ["School Owner", "Super Admin (All Schools)"],
     )
@@ -134,16 +134,6 @@ if st.session_state.auth_role is None:
             else:
                 st.error("ತಪ್ಪಾದ Super Admin PIN!")
     st.stop()
-        st.session_state.auth_role = None
-        st.session_state.auth_school = None
-        st.rerun()
-
-schools = get_schools()
-if st.session_state.auth_role == "admin":
-    school_map = {s["name"]: s for s in schools}
-    selected_name = st.selectbox("ಶಾಲೆ ಆಯ್ಕೆಮಾಡಿ (All Schools)", list(school_map.keys()))
-    active_school = school_map[selected_name]
-
     with st.expander("➕ ಹೊಸ ಶಾಲೆ ಸೇರಿಸಿ (Super Admin)"):
         new_name = st.text_input("ಶಾಲೆಯ ಹೆಸರು")
         new_email = st.text_input("ಓನರ್ Email").strip().lower()
