@@ -100,7 +100,7 @@ st.title("AINFYN School Fee & Installment Portal")
 
 # ---------------- LOGIN SCREEN ----------------
 if st.session_state.auth_role is None:
-  mode = st.radio(
+mode = st.radio(
         "ಲಾಗಿನ್ ವಿಧಾನವನ್ನು ಆಯ್ಕೆಮಾಡಿ",
         ["School Owner", "Super Admin (All Schools)"],
     )
