@@ -23,7 +23,22 @@ if not SUPABASE_URL or not SUPABASE_ANON_KEY:
 
 supabase = create_client(SUPABASE_URL, SUPABASE_ANON_KEY)
 
+def get_active_role():
+    is_admin_route = (st.query_params.get("admin") == "1")
 
+    if is_admin_route:
+        pin = st.text_input("Super Admin PIN", type="password", key="super_admin_pin")
+        expected_pin = st.secrets.get("SUPER_ADMIN_PIN", "")
+
+        if expected_pin and pin == expected_pin:
+            st.session_state["role"] = "Super Admin"
+            return "Super Admin"
+
+        st.warning("Super Admin ಲಾಗಿನ್‌ಗೆ ಸರಿಯಾದ PIN ಅಗತ್ಯವಿದೆ.")
+        st.stop()
+
+    st.session_state["role"] = "School Owner"
+    return "School Owner"
 def parse_dt(val):
     if not val:
         return None
