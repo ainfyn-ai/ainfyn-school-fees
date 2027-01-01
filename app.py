@@ -153,10 +153,7 @@ if st.session_state.get("auth_role") == "admin":
                 ).execute()
                 st.success("ಹೊಸ ಶಾಲೆ ಸೇರಿದೆ!")
                 st.rerun()
-                    st.session_state.auth_school = None
-                    st.rerun()
-                else:
-                    st.error("ತಪ್ಪಾದ Super Admin PIN!")
+
 active_school = st.session_state.get("auth_school")
 
 def check_school_access(school):
