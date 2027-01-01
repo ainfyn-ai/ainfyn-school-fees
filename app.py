@@ -180,6 +180,9 @@ students = (
 if school_id:
     students_query = students_query.eq("school_id", school_id)
 students = students_query.order("created_at", desc=True).execute().data or []
+if school_id:
+    students_query = students_query.eq("school_id", school_id)
+students = students_query.order("created_at", desc=True).execute().data or []
 )
 installments = (
     supabase.table("student_installments")
