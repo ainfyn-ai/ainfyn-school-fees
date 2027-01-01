@@ -204,16 +204,15 @@ def check_school_access(school):
 
 if st.session_state.get("auth_role") == "admin":
     st.caption("Super Admin View (All Schools)")
-else:active_school = st.session_state.get("auth_school")
+else:
+        active_school = st.session_state.get("auth_school")
         allowed, access_msg = check_school_access(active_school)
-    school_name = active_school.get("name", "School") if isinstance(active_school, dict) else "School"
-    st.caption(f"{school_name} | {access_msg}")
-    if not allowed:
-        st.error("ಈ ಶಾಲೆಯ ಚಂದಾ ಅವಧಿ ಮುಗಿದಿದೆ. Super Admin ಸಂಪರ್ಕಿಸಿ.")
-        st.stop()
-active_school = st.session_state.get("auth_school")
-school_id = active_school.get("id") if isinstance(active_school, dict) else None
-school_id = active_school.get("id") if isinstance(active_school, dict) else None
+        school_name = active_school.get("name", "School") if isinstance(active_school, dict) else "School"
+        st.caption(f"{school_name} | {access_msg}")
+        if not allowed:
+            st.error("ಈ ಶಾಲೆಯ ಚಂದಾ ಅವಧಿ ಮುಗಿದಿದೆ. Super Admin ಸಂಪರ್ಕಿಸಿ.")
+            st.stop()
+        school_id = active_school.get("id") if isinstance(active_school, dict) else None
 
 students_query = supabase.table("students").select("*")
 if school_id:
