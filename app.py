@@ -175,7 +175,26 @@ if st.session_state.get("auth_role") == "admin":
                 ).execute()
                 st.success("ಹೊಸ ಶಾಲೆ ಸೇರಿದೆ!")
                 st.rerun()
-
+schools_list = get_schools()
+    if schools_list:
+        with st.expander("🏫 All Schools & Renewal Reminders", expanded=False):
+            for sch in schools_list:
+                sch_name = sch.get("name", "School")
+                exp_date = str(sch.get("trial_ends_at") or sch.get("paid_until") or "")[:10]
+                st.write(f"*{sch_name}* — Status: {sch.get('subscription_status', '-')} | Expiry: {exp_date or '-'}")
+                sch_phone = (
+                    sch.get("phone")
+                    or sch.get("owner_phone")
+                    or sch.get("contact_phone")
+                    or sch.get("mobile")
+                )
+                if sch_phone:
+                    ren_url = build_renewal_whatsapp_url(
+                        school_name=sch_name,
+                        phone=sch_phone,
+                        expiry_date=exp_date,
+                    )
+                    st.link_button(f"📲 Renewal WhatsApp ({sch_name})", ren_url)
 active_school = st.session_state.get("auth_school")
 
 def check_school_access(school):
