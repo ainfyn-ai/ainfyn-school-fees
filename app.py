@@ -189,14 +189,13 @@ if st.session_state.get("auth_role") == "admin":
                         or sch.get("mobile")
                     )
                     if sch_phone:
-                        ren_url = build_renewal_whatsapp_url(
-                            school_name=sch_name,
-                            phone=sch_phone,
-                            expiry_date=exp_date,
-                        )
-                        st.link_button(f"📲 Renewal WhatsApp ({sch_name})", ren_url)
+                       if sch_phone:
+                    ren_url = build_renewal_whatsapp_url(
+                        school_name=sch_name,
+                        phone=sch_phone,
+                        expiry_date=exp_date,
+                    )
                     st.link_button(f"📲 Renewal WhatsApp ({sch_name})", ren_url)
-active_school = st.session_state.get("auth_school")
 
 def check_school_access(school):
     if not school:
