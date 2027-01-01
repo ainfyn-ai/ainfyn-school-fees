@@ -152,10 +152,16 @@ with st.expander("➕ ಹೊಸ ಶಾಲೆ ಸೇರಿಸಿ (Super Admin)"):
                 st.success("ಹೊಸ ಶಾಲೆ ಸೇರಿತು!")
                 st.rerun()
             else:
-                st.warning("ಹೆಸರು, Email ಮತ್ತು PIN ಎಲ್ಲವನ್ನೂ ತುಂಬಿ.")
-else:
-    active_school = st.session_state.auth_school
-
+                    st.error("ತಪ್ಪಾದ Email ಅಥವಾ PIN!")
+        else:
+            admin_pin_input = st.text_input("Super Admin PIN", type="password").strip()
+            if st.button("Super Admin Login"):
+                if SUPER_ADMIN_PIN and admin_pin_input == SUPER_ADMIN_PIN:
+                    st.session_state.auth_role = "admin"
+                    st.session_state.auth_school = None
+                    st.rerun()
+                else:
+                    st.error("ತಪ್ಪಾದ Super Admin PIN!")
 allowed, access_msg = check_school_access(active_school)
 st.caption(f"{active_school['name']} | {access_msg}")
 if not allowed and st.session_state.auth_role != "admin":
