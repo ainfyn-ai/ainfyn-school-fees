@@ -244,7 +244,15 @@ with tab2:
         c1.metric("Total Fee", f"₹{float(sel_student.get('total_fee', 0) or 0):,.0f}")
         c2.metric("Paid", f"₹{paid_amt:,.0f}")
         c3.metric("Balance (Next Due)", f"₹{bal_amt:,.0f}", delta=next_due)
-
+        wa_phone = sel_student.get("parent_phone")
+        if bal_amt > 0 and wa_phone:
+            wa_url = build_whatsapp_reminder_url(
+                student_name=sel_student.get("student_name", "Student"),
+                phone=wa_phone,
+                balance=bal_amt,
+                due_date=next_due if next_due != "-" else "",
+            )
+            st.link_button("📲 WhatsApp Reminder (Parent)", wa_url) 
         paid_now = st.number_input("ಪೋಷಕರು ಈಗ ಕೊಟ್ಟ ಮೊತ್ತ (₹)", min_value=0.0, max_value=max(bal_amt, 0.0), step=500.0)
         if st.button("ಪಾವತಿ ದಾಖಲಿಸಿ (Auto Balance & Due Date)"):
             if paid_now > 0:
