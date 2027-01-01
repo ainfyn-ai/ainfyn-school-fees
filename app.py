@@ -183,12 +183,12 @@ if st.session_state.get("auth_role") == "admin":
                     exp_date = str(sch.get("trial_ends_at") or sch.get("paid_until") or "")[:10]
                     st.write(f"*{sch_name}* — Status: {sch.get('subscription_status', '-')} | Expiry: {exp_date or '-'}")
                     sch_phone = (
-                        sch.get("phone")
-                        or sch.get("owner_phone")
-                        or sch.get("contact_phone")
-                        or sch.get("mobile")
-                    )
-                                    if sch_phone:
+                    sch.get("phone")
+                    or sch.get("owner_phone")
+                    or sch.get("contact_phone")
+                    or sch.get("mobile")
+                )
+                if sch_phone:
                     ren_url = build_renewal_whatsapp_url(
                         school_name=sch_name,
                         phone=sch_phone,
