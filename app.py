@@ -169,7 +169,9 @@ def check_school_access(school):
         return False, "ಶಾಲೆಯ ವಿವರ ಸಿಕ್ಕಿಲ್ಲ."
     if school.get("is_active", True) is False:
         return False, "ಈ ಶಾಲೆಯ ಖಾತೆ ನಿಷ್ಕ್ರಿಯವಾಗಿದೆ."
-    return True, ""allowed, access_msg = check_school_access(active_school)
+    return True, ""
+
+allowed, access_msg = check_school_access(active_school)
 st.caption(f"{active_school['name']} | {access_msg}")
 if not allowed and st.session_state.auth_role != "admin":
     st.error("ಈ ಶಾಲೆಯ ಚಂದಾ ಅವಧಿ ಮುಗಿದಿದೆ. Super Admin ಸಂಪರ್ಕಿಸಿ.")
