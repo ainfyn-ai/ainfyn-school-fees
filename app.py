@@ -59,7 +59,29 @@ def check_school_access(school: dict):
         days_left = max(1, (trial_ends - now).days)
         return True, f"Free Trial ({days_left} days)"
     return False, "Subscription Expired"
+def clean_phone_91(phone) -> str:
+    digits = "".join(ch for ch in str(phone or "") if ch.isdigit())
+    if len(digits) == 10:
+        return "91" + digits
+    return digits
 
+def build_whatsapp_reminder_url(student_name: str, phone, balance: float, due_date: str = "") -> str:
+    due_part = f" ({due_date} ಒಳಗೆ)" if due_date else ""
+    msg = (
+        f"ನಮಸ್ತೆ, {student_name} ಅವರ ಶಾಲಾ ಶುಲ್ಕದ ಬಾಕಿ ₹{balance:,.0f}{due_part} ಇದೆ. "
+        f"ದಯವಿಟ್ಟು ಶೀಘ್ರ ಪಾವತಿಸಿ."
+    )
+    clean_phone = clean_phone_91(phone)
+    return f"https://wa.me/{clean_phone}?text={urllib.parse.quote(msg)}"
+
+def build_renewal_whatsapp_url(school_name: str, phone, expiry_date: str = "") -> str:
+    exp_part = f" ({expiry_date} ರಂದು)" if expiry_date else ""
+    msg = (
+        f"ನಮಸ್ತೆ, {school_name} ಶಾಲೆಯ AINFYN ಸಾಫ್ಟ್‌ವೇರ್ ಚಂದಾ ಅವಧಿ{exp_part} ಮುಗಿಯಲಿದೆ. "
+        f"ಸೇವೆ ಮುಂದುವರಿಸಲು ದಯವಿಟ್ಟು ನವೀಕರಣ (renewal) ಮಾಡಿ."
+    )
+    clean_phone = clean_phone_91(phone)
+    return f"https://wa.me/{clean_phone}?text={urllib.parse.quote(msg)}"
 def get_schools():
     try:
         res = (
