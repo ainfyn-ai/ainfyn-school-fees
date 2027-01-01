@@ -162,7 +162,14 @@ with st.expander("➕ ಹೊಸ ಶಾಲೆ ಸೇರಿಸಿ (Super Admin)"):
                     st.rerun()
                 else:
                     st.error("ತಪ್ಪಾದ Super Admin PIN!")
-allowed, access_msg = check_school_access(active_school)
+active_school = st.session_state.get("auth_school")
+
+def check_school_access(school):
+    if not school:
+        return False, "ಶಾಲೆಯ ವಿವರ ಸಿಕ್ಕಿಲ್ಲ."
+    if school.get("is_active", True) is False:
+        return False, "ಈ ಶಾಲೆಯ ಖಾತೆ ನಿಷ್ಕ್ರಿಯವಾಗಿದೆ."
+    return True, ""allowed, access_msg = check_school_access(active_school)
 st.caption(f"{active_school['name']} | {access_msg}")
 if not allowed and st.session_state.auth_role != "admin":
     st.error("ಈ ಶಾಲೆಯ ಚಂದಾ ಅವಧಿ ಮುಗಿದಿದೆ. Super Admin ಸಂಪರ್ಕಿಸಿ.")
