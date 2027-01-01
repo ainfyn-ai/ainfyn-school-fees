@@ -213,7 +213,7 @@ else:
             st.error("ಈ ಶಾಲೆಯ ಚಂದಾ ಅವಧಿ ಮುಗಿದಿದೆ. Super Admin ಸಂಪರ್ಕಿಸಿ.")
             st.stop()
         school_id = active_school.get("id") if isinstance(active_school, dict) else None
-    school_id = active_school.get("id") if "active_school" in locals() and isinstance(active_school, dict) else None
+   
 students_query = supabase.table("students").select("*")
 if school_id:
     students_query = students_query.eq("school_id", school_id)
