@@ -134,30 +134,25 @@ if st.session_state.auth_role is None:
                 else:
                     st.error("ತಪ್ಪಾದ Super Admin PIN!")
         st.stop()
-
-with st.expander("➕ ಹೊಸ ಶಾಲೆ ಸೇರಿಸಿ (Super Admin)"):
+if st.session_state.get("auth_role") == "admin":
+    with st.expander("➕ ಹೊಸ ಶಾಲೆ ಸೇರಿಸಿ (Super Admin)"):
         new_name = st.text_input("ಶಾಲೆಯ ಹೆಸರು")
-        new_email = st.text_input("ಓನರ್ Email").strip().lower()
-        new_pin = st.text_input("ಓನರ್ PIN").strip()
+        new_email = st.text_input("Owner Email").strip().lower()
+        new_pin = st.text_input("Owner PIN").strip()
         if st.button("Create School"):
             if new_name.strip() and new_email and new_pin:
-                supabase.table("schools").insert({
-                    "name": new_name.strip(),
-                    "owner_email": new_email,
-                    "owner_pin": new_pin,
-                    "is_active": True,
-                    "subscription_status": "trial",
-                    "trial_ends_at": (datetime.now(timezone.utc) + timedelta(days=30)).isoformat(),
-                }).execute()
-                st.success("ಹೊಸ ಶಾಲೆ ಸೇರಿತು!")
+                supabase.table("schools").insert(
+                    {
+                        "name": new_name.strip(),
+                        "owner_email": new_email,
+                        "owner_pin": new_pin,
+                        "is_active": True,
+                        "subscription_status": "trial",
+                        "trial_ends_at": (datetime.now(timezone.utc) + timedelta(days=30)).isoformat(),
+                    }
+                ).execute()
+                st.success("ಹೊಸ ಶಾಲೆ ಸೇರಿದೆ!")
                 st.rerun()
-            else:
-                    st.error("ತಪ್ಪಾದ Email ಅಥವಾ PIN!")
-        else:
-            admin_pin_input = st.text_input("Super Admin PIN", type="password").strip()
-            if st.button("Super Admin Login"):
-                if SUPER_ADMIN_PIN and admin_pin_input == SUPER_ADMIN_PIN:
-                    st.session_state.auth_role = "admin"
                     st.session_state.auth_school = None
                     st.rerun()
                 else:
