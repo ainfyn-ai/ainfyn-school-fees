@@ -134,7 +134,8 @@ if st.session_state.auth_role is None:
                 else:
                     st.error("ತಪ್ಪಾದ Super Admin PIN!")
         st.stop()
-    with st.expander("➕ ಹೊಸ ಶಾಲೆ ಸೇರಿಸಿ (Super Admin)"):
+
+with st.expander("➕ ಹೊಸ ಶಾಲೆ ಸೇರಿಸಿ (Super Admin)"):
         new_name = st.text_input("ಶಾಲೆಯ ಹೆಸರು")
         new_email = st.text_input("ಓನರ್ Email").strip().lower()
         new_pin = st.text_input("ಓನರ್ PIN").strip()
