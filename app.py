@@ -155,6 +155,9 @@ if st.session_state.get("auth_role") == "admin":
                 st.rerun()
 
 active_school = st.session_state.get("auth_school")
+
+def check_school_access(school):
+    if not school:
         return False, "ಶಾಲೆಯ ವಿವರ ಸಿಕ್ಕಿಲ್ಲ."
     if school.get("is_active", True) is False:
         return False, "ಈ ಶಾಲೆಯ ಖಾತೆ ನಿಷ್ಕ್ರಿಯವಾಗಿದೆ."
