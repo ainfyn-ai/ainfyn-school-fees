@@ -173,7 +173,7 @@ else:
         st.error("ಈ ಶಾಲೆಯ ಚಂದಾ ಅವಧಿ ಮುಗಿದಿದೆ. Super Admin ಸಂಪರ್ಕಿಸಿ.")
         st.stop()
 
-school_id = active_school["id"]
+school_id = active_school.get("id") if isinstance(active_school, dict) else None
 
 students = (
     supabase.table("students")
