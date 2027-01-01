@@ -175,8 +175,7 @@ else:
 
 school_id = active_school.get("id") if isinstance(active_school, dict) else None
 
-students = (
-    students_query = supabase.table("students").select("*")
+students_query = supabase.table("students").select("*")
 if school_id:
     students_query = students_query.eq("school_id", school_id)
 students = students_query.order("created_at", desc=True).execute().data or []
@@ -185,7 +184,6 @@ installments_query = supabase.table("student_installments").select("*")
 if school_id:
     installments_query = installments_query.eq("school_id", school_id)
 installments = installments_query.order("due_date").execute().data or []
-
 inst_by_student = {}
 for inst in installments:
     inst_by_student.setdefault(inst["student_id"], []).append(inst)
