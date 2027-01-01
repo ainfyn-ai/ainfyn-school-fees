@@ -204,7 +204,7 @@ def check_school_access(school):
 
 if st.session_state.get("auth_role") == "admin":
     st.caption("Super Admin View (All Schools)")
-else:
+else:active_school = st.session_state.get("auth_school")
     allowed, access_msg = check_school_access(active_school)
     school_name = active_school.get("name", "School") if isinstance(active_school, dict) else "School"
     st.caption(f"{school_name} | {access_msg}")
