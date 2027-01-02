@@ -176,18 +176,6 @@ if st.sidebar.button("Logout"):
     st.session_state.auth_role = None
     st.session_state.active_school = None
     st.rerun()
-            else:
-                st.sidebar.error("Owner Email ಅಥವಾ PIN ತಪ್ಪಾಗಿದೆ.")
-        else:
-            st.sidebar.error("Email ಮತ್ತು PIN ಎರಡನ್ನೂ ನಮೂದಿಸಿ.")
-
-if st.session_state.auth_role not in ("admin", "owner"):
-    st.stop()
-
-if st.sidebar.button("Logout"):
-    st.session_state.auth_role = None
-    st.session_state.active_school = None
-    st.rerun()
 if st.session_state.get("auth_role") == "admin":
     st.caption("Super Admin View (All Schools)")
     st.subheader("Create School")
