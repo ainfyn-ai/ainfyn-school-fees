@@ -162,24 +162,7 @@ if st.session_state.auth_role is None:
                     st.rerun()
                 else:
                     st.error("ತಪ್ಪಾದ Email ಅಥವಾ PIN!")
-        new_name = st.text_input("School Name").strip()
-        new_email = st.text_input("Owner Email", key="create_owner_email").strip().lower()
-        new_pin = st.text_input("Owner PIN", type="password", key="create_owner_pin").strip()
-        if st.button("Create School"):
-            if new_name and new_email and new_pin:
-                supabase.table("schools").insert(
-                    {
-                        "name": new_name,
-                        "owner_email": new_email,
-                        "owner_pin": new_pin,
-                        "is_active": True,
-                        "subscription_status": "trial",
-                    }
-                ).execute()
-                st.success("School created!")
-                st.rerun()
-            else:
-                st.error("ಎಲ್ಲಾ ವಿವರಗಳನ್ನು ಭರ್ತಿ ಮಾಡಿ.")
+        
         schools_list = get_schools()
         if schools_list:
             with st.expander("🏫 All Schools & Renewal Reminders", expanded=False):
@@ -198,6 +181,8 @@ if st.session_state.auth_role is None:
                         school_name=sch_name,
                         phone=sch_phone,
                         expiry_date=exp_date,
+                       
+        
                     )
                     st.link_button(f"📲 Renewal WhatsApp ({sch_name})", ren_url)
 def check_school_access(school):
@@ -212,7 +197,28 @@ active_school = None
 
 if st.session_state.get("auth_role") == "admin":
     st.caption("Super Admin View (All Schools)")
-else:
+else:if st.session_state.get("auth_role") == "admin":
+        st.caption("Super Admin View (All Schools)")
+        st.subheader("Create School")
+        new_name = st.text_input("School Name").strip()
+        new_email = st.text_input("Owner Email", key="create_owner_email").strip().lower()
+        new_pin = st.text_input("Owner PIN", type="password", key="create_owner_pin").strip()
+        if st.button("Create School"):
+            if new_name and new_email and new_pin:
+                supabase.table("schools").insert(
+                    {
+                        "name": new_name,
+                        "owner_email": new_email,
+                        "owner_pin": new_pin,
+                        "is_active": True,
+                        "subscription_status": "trial",
+                    }
+                ).execute()
+                st.success("School created!")
+                st.rerun()
+            else:
+                st.error("ಎಲ್ಲಾ ವಿವರಗಳನ್ನು ಭರ್ತಿ ಮಾಡಿ.")
+    else:
     active_school = st.session_state.get("auth_school")
     allowed, access_msg = check_school_access(active_school)
     school_name = active_school.get("name", "School") if isinstance(active_school, dict) else "School"
