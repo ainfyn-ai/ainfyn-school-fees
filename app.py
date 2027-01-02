@@ -197,7 +197,7 @@ active_school = None
 
 if st.session_state.get("auth_role") == "admin":
     st.caption("Super Admin View (All Schools)")
-        st.subheader("Create School")
+    st.subheader("Create School")
         new_name = st.text_input("School Name").strip()
         new_email = st.text_input("Owner Email", key="create_owner_email").strip().lower()
         new_pin = st.text_input("Owner PIN", type="password", key="create_owner_pin").strip()
