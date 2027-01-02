@@ -226,9 +226,9 @@ installments_query = supabase.table("student_installments").select("*")
 if school_id:
     installments_query = installments_query.eq("school_id", school_id)
 installments = installments_query.order("due_date").execute().data or []
+inst_by_student = {}
 for inst in installments:
     inst_by_student.setdefault(inst["student_id"], []).append(inst)
-
 # ---------------- TABS ----------------
 tab1, tab2, tab3 = st.tabs(["Students & Balance", "Record Payment / Installments", "Bulk Excel/CSV Import"])
 
