@@ -141,27 +141,27 @@ if st.session_state.auth_role is None:
             ["School Owner", "Super Admin (All Schools)"],
         )
        if mode == "School Owner":
-        email_input = st.text_input("Owner Email").strip().lower()
-        pin_input = st.text_input("PIN Code", type="password").strip()
-        if st.button("Owner Login"):
-            schools = [s for s in get_schools() if s.get("is_active", True)]
-            matched = next(
-                (
-                    s
-                    for s in schools
-                    if str(s.get("owner_email", "")).strip().lower() == email_input
-                    and str(s.get("owner_pin", "")).strip() == pin_input
-                ),
-                None,
-            )
-            if matched:
-                st.session_state.auth_role = "owner"
-                st.session_state.auth_school = matched
-                if enforce_owner_expiry_logout(matched, "school_owner"):
-                    st.stop()
-                st.rerun()
-            else:
-                st.error("ತಪ್ಪಾದ Email ಅಥವಾ PIN!")
+            email_input = st.text_input("Owner Email").strip().lower()
+            pin_input = st.text_input("PIN Code", type="password").strip()
+            if st.button("Owner Login"):
+                schools = [s for s in get_schools() if s.get("is_active", True)]
+                matched = next(
+                    (
+                        s
+                        for s in schools
+                        if str(s.get("owner_email", "")).strip().lower() == email_input
+                        and str(s.get("owner_pin", "")).strip() == pin_input
+                    ),
+                    None,
+                )
+                if matched:
+                    st.session_state.auth_role = "owner"
+                    st.session_state.auth_school = matched
+                    if enforce_owner_expiry_logout(matched, "school_owner"):
+                        st.stop()
+                    st.rerun()
+                else:
+                    st.error("ತಪ್ಪಾದ Email ಅಥವಾ PIN!")
         new_pin = st.text_input("Owner PIN").strip()
         if st.button("Create School"):
             if new_name.strip() and new_email and new_pin:
