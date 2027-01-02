@@ -140,7 +140,7 @@ if st.session_state.auth_role is None:
             "ಲಾಗಿನ್ ವಿಧಾನವನ್ನು ಆಯ್ಕೆಮಾಡಿ",
             ["School Owner", "Super Admin (All Schools)"],
         )
-       if mode == "School Owner":
+        if mode == "School Owner":
             email_input = st.text_input("Owner Email").strip().lower()
             pin_input = st.text_input("PIN Code", type="password").strip()
             if st.button("Owner Login"):
