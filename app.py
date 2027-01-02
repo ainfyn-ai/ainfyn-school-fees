@@ -203,27 +203,28 @@ def check_school_access(school):
     return True, ""
 
 school_id = None
-    active_school = None
+active_school = None
 
-    if st.session_state.get("auth_role") == "admin":
-        st.caption("Super Admin View (All Schools)")
-    else:
-        active_school = st.session_state.get("auth_school")
-        allowed, access_msg = check_school_access(active_school)
-        school_name = active_school.get("name", "School") if isinstance(active_school, dict) else "School"
-        st.caption(f"{school_name} | {access_msg}")
-        if not allowed:
-            st.error("ಈ ಶಾಲೆಯ ಚಂದಾ ಅವಧಿ ಮುಗಿದಿದೆ. Super Admin ಸಂಪರ್ಕಿಸಿ.")
-            st.stop()
-        school_id = active_school.get("id") if isinstance(active_school, dict) else None
+if st.session_state.get("auth_role") == "admin":
+    st.caption("Super Admin View (All Schools)")
+else:
+    active_school = st.session_state.get("auth_school")
+    allowed, access_msg = check_school_access(active_school)
+    school_name = active_school.get("name", "School") if isinstance(active_school, dict) else "School"
+    st.caption(f"{school_name} | {access_msg}")
+    if not allowed:
+        st.error("ಈ ಶಾಲೆಯ ಚಂದಾ ಅವಧಿ ಮುಗಿದಿದೆ. Super Admin ಸಂಪರ್ಕಿಸಿ.")
+        st.stop()
+    school_id = active_school.get("id") if isinstance(active_school, dict) else None
 
-    students_query = supabase.table("students").select("*")
-    if school_id:
-        students_query = students_query.eq("school_id", school_id)
-    students = students_query.order("created_at", desc=True).execute().data or []
+students_query = supabase.table("students").select("*")
+if school_id:
+    students_query = students_query.eq("school_id", school_id)
+students = students_query.order("created_at", desc=True).execute().data or []
 
-    installments_query = supabase.table("student_installments").select("*")
-    if school_id:
+installments_query = supabase.table("student_installments").select("*")
+if school_id:
+    installments_query = installments_query.eq("school_id", school_id)
         installments_query = installments_query.eq("school_id", school_id)
         installments_query = installments_query.eq("school_id", school_id)
 for inst in installments:
