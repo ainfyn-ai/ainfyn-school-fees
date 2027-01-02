@@ -129,7 +129,6 @@ def enforce_owner_expiry_logout(school_row, role):
     return False
 
 if "auth_role" not in st.session_state:
-    if "auth_role" not in st.session_state:
     st.session_state.auth_role = None
 if "active_school" not in st.session_state:
     st.session_state.active_school = None
