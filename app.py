@@ -209,12 +209,9 @@ if st.session_state.get("auth_role") == "admin":
                     "owner_pin": new_pin,
                     "is_active": True,
                     "subscription_status": "trial",
+                }).execute()
                 st.success("School created!")
                 st.rerun()
-            else:
-                st.error("ಎಲ್ಲಾ ವಿವರಗಳನ್ನು ಭರ್ತಿ ಮಾಡಿ.")
-        st.stop()
-    school_id = active_school.get("id") if isinstance(active_school, dict) else None
 
 students_query = supabase.table("students").select("*")
 if school_id:
