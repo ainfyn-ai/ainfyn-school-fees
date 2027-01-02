@@ -210,12 +210,11 @@ if st.session_state.get("auth_role") == "admin":
                     "owner_pin": new_pin,
                     "is_active": True,
                     "subscription_status": "trial",
-                }
-            ).execute()
-            st.success("School created!")
-            st.rerun()
+              ).execute()
+                st.success("School created!")
+                st.rerun()
             else:
-            st.error("ಎಲ್ಲಾ ವಿವರಗಳನ್ನು ಭರ್ತಿ ಮಾಡಿ.")
+                st.error("ಎಲ್ಲಾ ವಿವರಗಳನ್ನು ಭರ್ತಿ ಮಾಡಿ.")
     else:
     active_school = st.session_state.get("auth_school")
     allowed, access_msg = check_school_access(active_school)
