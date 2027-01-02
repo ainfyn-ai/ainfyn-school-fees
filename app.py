@@ -143,24 +143,25 @@ if st.session_state.auth_role is None:
         if mode == "School Owner":
             email_input = st.text_input("Owner Email").strip().lower()
             pin_input = st.text_input("PIN Code", type="password").strip()
-            if st.button("Owner Login"):
-                schools = [s for s in get_schools() if s.get("is_active", True)]
-                matched = next(
-                    (
-                        s
-                        for s in schools
-                        if str(s.get("owner_email", "")).strip().lower() == email_input
-                        and str(s.get("owner_pin", "")).strip() == pin_input
-                    ),
-                    None,
-                )
-                if matched:
-                    st.session_state.auth_role = "owner"
-            st.session_state.auth_school = matched
-            if enforce_owner_expiry_logout(matched, "school_owner"):
-                st.stop()
-            st.rerun()
-        else:
+           if st.button("Owner Login"):
+            schools = [s for s in get_schools() if s.get("is_active", True)]
+            matched = next(
+                (
+                    s
+                    for s in schools
+                    if str(s.get("owner_email", "")).strip().lower() == email_input
+                    and str(s.get("owner_pin", "")).strip() == pin_input
+                ),
+                None,
+            )
+            if matched:
+                st.session_state.auth_role = "owner"
+                st.session_state.auth_school = matched
+                if enforce_owner_expiry_logout(matched, "school_owner"):
+                    st.stop()
+                st.rerun()
+            else:
+                st.error("ತಪ್ಪಾದ Email ಅಥವಾ PIN!")
             st.error("ತಪ್ಪಾದ Email ಅಥವಾ PIN!")
             if st.button("Super Admin Login"):
                 if SUPER_ADMIN_PIN and admin_pin_input == SUPER_ADMIN_PIN:
