@@ -140,7 +140,7 @@ if st.session_state.auth_role is None:
             "ಲಾಗಿನ್ ವಿಧಾನವನ್ನು ಆಯ್ಕೆಮಾಡಿ",
             ["School Owner", "Super Admin (All Schools)"],
         )
-        if mode == "School Owner":
+       if mode == "School Owner":
         email_input = st.text_input("Owner Email").strip().lower()
         pin_input = st.text_input("PIN Code", type="password").strip()
         if st.button("Owner Login"):
@@ -162,11 +162,6 @@ if st.session_state.auth_role is None:
                 st.rerun()
             else:
                 st.error("ತಪ್ಪಾದ Email ಅಥವಾ PIN!")
-        st.stop()
-if st.session_state.get("auth_role") == "admin":
-    with st.expander("➕ ಹೊಸ ಶಾಲೆ ಸೇರಿಸಿ (Super Admin)"):
-        new_name = st.text_input("ಶಾಲೆಯ ಹೆಸರು")
-        new_email = st.text_input("Owner Email").strip().lower()
         new_pin = st.text_input("Owner PIN").strip()
         if st.button("Create School"):
             if new_name.strip() and new_email and new_pin:
