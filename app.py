@@ -212,17 +212,19 @@ else:
         if not allowed:
             st.error("ಈ ಶಾಲೆಯ ಚಂದಾ ಅವಧಿ ಮುಗಿದಿದೆ. Super Admin ಸಂಪರ್ಕಿಸಿ.")
             st.stop()
-        school_id = active_school.get("id") if "active_school" in locals() and isinstance(active_school, dict) else None
-students_query = supabase.table("students").select("*")
-if school_id:
-    students_query = students_query.eq("school_id", school_id)
-students = students_query.order("created_at", desc=True).execute().data or []
+        school_id = active_school.get("id") if isinstance(active_school, dict) else None
 
-installments_query = supabase.table("student_installments").select("*")
-if school_id:
-    installments_query = installments_query.eq("school_id", school_id)
-installments = installments_query.order("due_date").execute().data or []
-inst_by_student = {}
+    if "school_id" not in locals():
+        school_id = None
+
+    students_query = supabase.table("students").select("*")
+    if school_id:
+        students_query = students_query.eq("school_id", school_id)
+    students = students_query.order("created_at", desc=True).execute().data or []
+
+    installments_query = supabase.table("student_installments").select("*")
+    if school_id:
+        installments_query = installments_query.eq("school_id", school_id)
 for inst in installments:
     inst_by_student.setdefault(inst["student_id"], []).append(inst)
 
