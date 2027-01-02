@@ -157,8 +157,9 @@ if st.session_state.auth_role is None:
                 if matched:
                     st.session_state.auth_role = "owner"
                     st.session_state.auth_school = matched
-                    st.rerun()
-                else:
+ if enforce_owner_expiry_logout(matched, "school_owner"):
+                st.stop()
+            st.rerun()               
                     st.error("ತಪ್ಪಾದ Email ಅಥವಾ PIN!")
         else:
             admin_pin_input = st.text_input("Super Admin PIN", type="password").strip()
