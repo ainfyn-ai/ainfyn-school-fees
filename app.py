@@ -203,20 +203,17 @@ if st.session_state.get("auth_role") == "admin":
     new_pin = st.text_input("Owner PIN", type="password", key="create_owner_pin").strip()
     if st.button("Create School"):
         if new_name and new_email and new_pin:
-            supabase.table("schools").insert(
-                    {
-                        "name": new_name,
-                        "owner_email": new_email,
-                        "owner_pin": new_pin,
-                        "is_active": True,
-                        "subscription_status": "trial",
-                    }
-                ).execute()
+            supabase.table("schools").insert({
+                    "name": new_name,
+                    "owner_email": new_email,
+                    "owner_pin": new_pin,
+                    "is_active": True,
+                    "subscription_status": "trial",
+                }).execute()
                 st.success("School created!")
                 st.rerun()
             else:
                 st.error("ಎಲ್ಲಾ ವಿವರಗಳನ್ನು ಭರ್ತಿ ಮಾಡಿ.")
-    if not allowed:
         st.error("ಈ ಶಾಲೆಯ ಚಂದಾ ಅವಧಿ ಮುಗಿದಿದೆ. Super Admin ಸಂಪರ್ಕಿಸಿ.")
         st.stop()
     school_id = active_school.get("id") if isinstance(active_school, dict) else None
