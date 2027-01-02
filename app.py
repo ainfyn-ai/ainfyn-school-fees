@@ -112,7 +112,21 @@ def calc_fee_summary(total_fee: float, installments: list[dict]):
         else (str(date.today() + timedelta(days=30)) if balance > 0 else "-")
     )
     return paid_total, balance, next_due
+def get_school_expiry_date(school_row):
+    raw = (school_row or {}).get("paid_until") or (school_row or {}).get("trial_ends_at")
+    return date.fromisoformat(str(raw)[:10]) if raw else None
 
+def enforce_owner_expiry_logout(school_row, role):
+    if (role or "").lower() in ("super_admin", "super admin"):
+        return False
+    exp = get_school_expiry_date(school_row)
+    if exp and date.today() > exp:
+        st.session_state.auth_role = None
+        st.session_state.auth_school = None
+        st.error("30 ದಿನದ ಅವಧಿ ಮುಗಿದಿದೆ. ಲಾಗ್ ಔಟ್ ಆಗಿದೆ.")
+        st.stop()
+        return True
+    return False
 
 if "auth_role" not in st.session_state:
     st.session_state.auth_role = None
