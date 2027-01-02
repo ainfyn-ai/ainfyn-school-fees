@@ -204,13 +204,15 @@ if st.session_state.get("auth_role") == "admin":
     if st.button("Create School"):
         if new_name and new_email and new_pin:
             supabase.table("schools").insert(
-                {
-                    "name": new_name,
-                    "owner_email": new_email,
-                    "owner_pin": new_pin,
-                    "is_active": True,
-                    "subscription_status": "trial",
-              ).execute()
+                supabase.table("schools").insert(
+                    {
+                        "name": new_name,
+                        "owner_email": new_email,
+                        "owner_pin": new_pin,
+                        "is_active": True,
+                        "subscription_status": "trial",
+                    }
+                ).execute()
                 st.success("School created!")
                 st.rerun()
             else:
