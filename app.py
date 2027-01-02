@@ -129,72 +129,53 @@ def enforce_owner_expiry_logout(school_row, role):
     return False
 
 if "auth_role" not in st.session_state:
+    if "auth_role" not in st.session_state:
     st.session_state.auth_role = None
-    st.session_state.auth_school = None
+if "active_school" not in st.session_state:
+    st.session_state.active_school = None
 
-st.title("AINFYN School Fee & Installment Portal")
+mode = st.sidebar.radio("Login Mode", ["School Owner", "Super Admin"])
 
-# ---------------- LOGIN SCREEN ----------------
-if st.session_state.auth_role is None:
-        mode = st.radio(
-            "ಲಾಗಿನ್ ವಿಧಾನವನ್ನು ಆಯ್ಕೆಮಾಡಿ",
-            ["School Owner", "Super Admin (All Schools)"],
-        )
-        if mode == "School Owner":
-            email_input = st.text_input("Owner Email").strip().lower()
-            pin_input = st.text_input("PIN Code", type="password").strip()
-            if st.button("Owner Login"):
-                schools = [s for s in get_schools() if s.get("is_active", True)]
-                matched = next(
-                    (
-                        s
-                        for s in schools
-                        if str(s.get("owner_email", "")).strip().lower() == email_input
-                        and str(s.get("owner_pin", "")).strip() == pin_input
-                    ),
-                    None,
-                )
-                if matched:
-                    st.session_state.auth_role = "owner"
-                    st.session_state.auth_school = matched
-                    if enforce_owner_expiry_logout(matched, "school_owner"):
-                        st.stop()
-                    st.rerun()
-                else:
-                    st.error("ತಪ್ಪಾದ Email ಅಥವಾ PIN!")
-        
-        schools_list = get_schools()
-        if schools_list:
-            with st.expander("🏫 All Schools & Renewal Reminders", expanded=False):
-                for sch in schools_list:
-                    sch_name = sch.get("name", "School")
-                    exp_date = str(sch.get("trial_ends_at") or sch.get("paid_until") or "")[:10]
-                    st.write(f"*{sch_name}* — Status: {sch.get('subscription_status', '-')} | Expiry: {exp_date or '-'}")
-                    sch_phone = (
-                    sch.get("phone")
-                    or sch.get("owner_phone")
-                    or sch.get("contact_phone")
-                    or sch.get("mobile")
-                )
-                if sch_phone:
-                    ren_url = build_renewal_whatsapp_url(
-                        school_name=sch_name,
-                        phone=sch_phone,
-                        expiry_date=exp_date,
-                       
-        
-                    )
-                    st.link_button(f"📲 Renewal WhatsApp ({sch_name})", ren_url)
-def check_school_access(school):
-    if not school:
-        return False, "ಶಾಲೆಯ ವಿವರ ಸಿಕ್ಕಿಲ್ಲ."
-    if school.get("is_active", True) is False:
-        return False, "ಈ ಶಾಲೆಯ ಖಾತೆ ನಿಷ್ಕ್ರಿಯವಾಗಿದೆ."
-    return True, ""
+if mode == "Super Admin":
+    admin_pin = st.sidebar.text_input("Super Admin PIN", type="password", key="sb_admin_pin")
+    if st.sidebar.button("Super Admin Login"):
+        expected_pin = st.secrets.get("SUPER_ADMIN_PIN", "")
+        if expected_pin and admin_pin == expected_pin:
+            st.session_state.auth_role = "admin"
+            st.session_state.active_school = None
+            st.rerun()
+        else:
+            st.sidebar.error("ತಪ್ಪಾದ Super Admin PIN.")
+else:
+    owner_email = st.sidebar.text_input("Owner Email", key="sb_owner_email").strip().lower()
+    owner_pin = st.sidebar.text_input("PIN Code", type="password", key="sb_owner_pin").strip()
+    if st.sidebar.button("Owner Login"):
+        if owner_email and owner_pin:
+            res = (
+                supabase.table("schools")
+                .select("*")
+                .eq("owner_email", owner_email)
+                .eq("owner_pin", owner_pin)
+                .limit(1)
+                .execute()
+            )
+            rows = res.data or []
+            if rows:
+                st.session_state.auth_role = "owner"
+                st.session_state.active_school = rows[0]
+                st.rerun()
+            else:
+                st.sidebar.error("Owner Email ಅಥವಾ PIN ತಪ್ಪಾಗಿದೆ.")
+        else:
+            st.sidebar.error("Email ಮತ್ತು PIN ಎರಡನ್ನೂ ನಮೂದಿಸಿ.")
 
-school_id = None
-active_school = None
+if st.session_state.auth_role not in ("admin", "owner"):
+    st.stop()
 
+if st.sidebar.button("Logout"):
+    st.session_state.auth_role = None
+    st.session_state.active_school = None
+    st.rerun()
 if st.session_state.get("auth_role") == "admin":
     st.caption("Super Admin View (All Schools)")
     st.subheader("Create School")
