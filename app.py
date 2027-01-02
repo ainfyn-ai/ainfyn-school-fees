@@ -216,7 +216,6 @@ if st.session_state.get("auth_role") == "admin":
                 st.rerun()
             else:
                 st.error("ಎಲ್ಲಾ ವಿವರಗಳನ್ನು ಭರ್ತಿ ಮಾಡಿ.")
-    school_name = active_school.get("name", "School") if isinstance(active_school, dict) else "School"
     st.caption(f"{school_name} | {access_msg}")
     if not allowed:
         st.error("ಈ ಶಾಲೆಯ ಚಂದಾ ಅವಧಿ ಮುಗಿದಿದೆ. Super Admin ಸಂಪರ್ಕಿಸಿ.")
