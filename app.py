@@ -196,6 +196,8 @@ if st.session_state.get("auth_role") == "admin":
                     st.error("ಎಲ್ಲಾ ವಿವರಗಳನ್ನು ಭರ್ತಿ ಮಾಡಿ.")
 
 students_query = supabase.table("students").select("*")
+active_school = st.session_state.get("active_school")
+school_id = active_school.get("id") if isinstance(active_school, dict) else None
 if school_id:
     students_query = students_query.eq("school_id", school_id)
 students = students_query.order("created_at", desc=True).execute().data or []
