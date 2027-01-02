@@ -180,10 +180,6 @@ if st.session_state.auth_role is None:
                 st.rerun()
             else:
                 st.error("ಎಲ್ಲಾ ವಿವರಗಳನ್ನು ಭರ್ತಿ ಮಾಡಿ.")
-                    }
-                ).execute()
-                st.success("ಹೊಸ ಶಾಲೆ ಸೇರಿದೆ!")
-                st.rerun()
         schools_list = get_schools()
         if schools_list:
             with st.expander("🏫 All Schools & Renewal Reminders", expanded=False):
