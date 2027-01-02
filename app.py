@@ -143,7 +143,7 @@ if st.session_state.auth_role is None:
         if mode == "School Owner":
             email_input = st.text_input("Owner Email").strip().lower()
             pin_input = st.text_input("PIN Code", type="password").strip()
-           if st.button("Owner Login"):
+          if st.button("Owner Login"):
             schools = [s for s in get_schools() if s.get("is_active", True)]
             matched = next(
                 (
@@ -161,6 +161,7 @@ if st.session_state.auth_role is None:
                     st.stop()
                 st.rerun()
             else:
+                st.error("ತಪ್ಪಾದ Email ಅಥವಾ PIN!")
                 st.error("ತಪ್ಪಾದ Email ಅಥವಾ PIN!")
             st.error("ತಪ್ಪಾದ Email ಅಥವಾ PIN!")
             if st.button("Super Admin Login"):
